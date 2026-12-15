@@ -1,0 +1,222 @@
+openapi: 3.2.1
+info:
+  title: TODO List API
+  version: 1.0.0
+  description: |
+    HTTP API for the single-list TODO application. Every TODO exposes exactly three
+    user-facing data attributes: description text, creation date, and updated date.
+    The UUID `id` is an internal resource identifier used to address TODOs.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+tags:
+  - name: Todos
+    description: TODO list operations
+paths:
+  /todos:
+    get:
+      operationId: listTodos
+      tags:
+        - Todos
+      summary: List all TODOs
+      description: Returns all persisted TODOs ordered newest-created first.
+      responses:
+        '200':
+          description: TODOs ordered newest-created first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Todo'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createTodo
+      tags:
+        - Todos
+      summary: Create a TODO
+      description: |
+        Creates a TODO with the given description. Leading and trailing whitespace is
+        trimmed; empty or whitespace-only descriptions are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoCreateRequest'
+      responses:
+        '201':
+          description: TODO created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /todos/{todoId}:
+    parameters:
+      - $ref: '#/components/parameters/TodoId'
+    get:
+      operationId: getTodo
+      tags:
+        - Todos
+      summary: Get a TODO by identifier
+      responses:
+        '200':
+          description: TODO found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateTodo
+      tags:
+        - Todos
+      summary: Update a TODO description
+      description: |
+        Replaces only the description of an existing TODO, refreshing updatedAt and
+        leaving createdAt unchanged. Leading and trailing whitespace is trimmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoUpdateRequest'
+      responses:
+        '200':
+          description: TODO updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteTodo
+      tags:
+        - Todos
+      summary: Delete a TODO
+      description: Permanently removes the TODO from storage.
+      responses:
+        '204':
+          description: TODO deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  parameters:
+    TodoId:
+      name: todoId
+      in: path
+      required: true
+      description: Internal UUID identifier of the TODO
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: TODO not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    Todo:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - description
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Internal opaque resource identifier; not a user-facing TODO attribute
+        description:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          description: Non-empty description text, stored without leading or trailing whitespace
+        createdAt:
+          type: string
+          format: date-time
+          description: UTC ISO-8601 timestamp of creation; immutable after creation
+        updatedAt:
+          type: string
+          format: date-time
+          description: UTC ISO-8601 timestamp of creation or last successful update
+    TodoCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - description
+      properties:
+        description:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          description: Non-empty description text
+    TodoUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - description
+      properties:
+        description:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          description: New non-empty description text
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - NOT_FOUND
+                - INTERNAL_ERROR
+            message:
+              type: string
+              description: Human-readable error message
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: string
+              description: Field-level validation messages keyed by field name
