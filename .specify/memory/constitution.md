@@ -1,24 +1,22 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (unversioned template scaffold) → 1.0.0
-Rationale: Initial ratification of project-specific principles; MAJOR is not applicable because no
-prior active governance existed, so 1.0.0 marks the first adopted constitution.
+Version change: 1.0.0 → 1.1.0
+Rationale: MINOR bump — adds materially expanded repository-structure guidance (monorepo with two
+workspaces: `api` and `app`) without removing or redefining any existing principle.
 
 Modified principles:
-- Principle 1 placeholder → I. API-First Contract-Driven Development
-- Principle 2 placeholder → II. TypeScript Strict Mode Everywhere
-- Principle 3 placeholder → III. Mandated Technology Stack
-- Principle 4 placeholder → IV. Automated Test Coverage (NON-NEGOTIABLE)
-- Principle 5 placeholder → V. Conventional Commits and Quality Gates
+- I. API-First Contract-Driven Development (unchanged)
+- II. TypeScript Strict Mode Everywhere (unchanged)
+- III. Mandated Technology Stack (expanded with monorepo workspace constraints)
+- IV. Automated Test Coverage (NON-NEGOTIABLE) (unchanged)
+- V. Conventional Commits and Quality Gates (unchanged)
 
 Added sections:
-- Technology Stack & Platform Constraints
-- Development Workflow & Quality Gates
-- Governance (concretized)
+- None (Technology Stack & Platform Constraints expanded with Repository Structure rules)
 
 Removed sections:
-- None (template scaffold placeholders and example comments replaced)
+- None
 
 Follow-up TODOs:
 - None
@@ -52,11 +50,13 @@ frontend and backend aligned with the OpenAPI schema.
 
 ### III. Mandated Technology Stack
 
-The project MUST use Vite+ (Vite, Oxlint, Oxfmt) as its build, lint, and format toolchain; React
-with Tailwind CSS for the user interface; Node.js with Express for the API server; and PostgreSQL
-accessed through the Prisma ORM. Shared data models and schema changes MUST be managed through
-Prisma migrations committed to version control. Introducing an alternative framework, ORM, or
-linter/formatter MUST NOT occur without amending this constitution.
+The project MUST be a monorepo with exactly two workspaces: `api` (Node.js API server) and `app`
+(React single-page application). The project MUST use Vite+ (Vite, Oxlint, Oxfmt) as its build,
+lint, and format toolchain; React with Tailwind CSS for the user interface; Node.js with Express
+for the API server; and PostgreSQL accessed through the Prisma ORM. Shared data models and schema
+changes MUST be managed through Prisma migrations committed to version control. Introducing an
+alternative framework, ORM, linter/formatter, or additional workspace MUST NOT occur without
+amending this constitution.
 
 Rationale: a single mandated stack avoids fragmentation, keeps tooling consistent across
 contributors, and makes CI and onboarding predictable.
@@ -83,6 +83,11 @@ releasable and traceable.
 
 ## Technology Stack & Platform Constraints
 
+- Repository Structure: single monorepo with exactly two workspaces, `api` and `app`.
+  - `api`: Node.js API server (Express, Prisma, PostgreSQL) implementing the OpenAPI contract.
+  - `app`: React single-page application (Vite+, Tailwind CSS) consuming the OpenAPI contract.
+- Workspace Boundaries: workspace-specific code MUST stay inside its workspace; both workspaces
+  MUST conform to the same shared, version-controlled OpenAPI 3.2.1 contract.
 - Language: TypeScript with strict mode enabled in every package and workspace.
 - Frontend: React styled with Tailwind CSS, built and served via Vite+.
 - Backend: Node.js with Express.
@@ -119,4 +124,4 @@ Every pull request and review MUST verify compliance with these principles. Devi
 explicitly justified in the review record or resolved before merge. Principle names and rules
 remain binding until formally amended under this procedure.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
