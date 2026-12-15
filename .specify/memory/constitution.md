@@ -1,19 +1,20 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.0.0 → 1.1.0
-Rationale: MINOR bump — adds materially expanded repository-structure guidance (monorepo with two
-workspaces: `api` and `app`) without removing or redefining any existing principle.
+Version change: 1.1.0 → 2.0.0
+Rationale: MAJOR bump — redefines the mandated frontend workspace name from `app` to `web-app`
+(backward-incompatible governance change) and adds mandatory mobile-first viewport constraints.
 
 Modified principles:
 - I. API-First Contract-Driven Development (unchanged)
 - II. TypeScript Strict Mode Everywhere (unchanged)
-- III. Mandated Technology Stack (expanded with monorepo workspace constraints)
+- III. Mandated Technology Stack (workspace `app` renamed to `web-app`; mobile-first viewport
+  constraint added)
 - IV. Automated Test Coverage (NON-NEGOTIABLE) (unchanged)
 - V. Conventional Commits and Quality Gates (unchanged)
 
 Added sections:
-- None (Technology Stack & Platform Constraints expanded with Repository Structure rules)
+- None (Technology Stack & Platform Constraints expanded with Frontend Viewport Support rules)
 
 Removed sections:
 - None
@@ -50,13 +51,14 @@ frontend and backend aligned with the OpenAPI schema.
 
 ### III. Mandated Technology Stack
 
-The project MUST be a monorepo with exactly two workspaces: `api` (Node.js API server) and `app`
-(React single-page application). The project MUST use Vite+ (Vite, Oxlint, Oxfmt) as its build,
-lint, and format toolchain; React with Tailwind CSS for the user interface; Node.js with Express
-for the API server; and PostgreSQL accessed through the Prisma ORM. Shared data models and schema
-changes MUST be managed through Prisma migrations committed to version control. Introducing an
-alternative framework, ORM, linter/formatter, or additional workspace MUST NOT occur without
-amending this constitution.
+The project MUST be a monorepo with exactly two workspaces: `api` (Node.js API server) and
+`web-app` (mobile-first React single-page application). `web-app` MUST support only mobile and
+desktop viewports; no other viewports are supported. The project MUST use Vite+ (Vite, Oxlint,
+Oxfmt) as its build, lint, and format toolchain; React with Tailwind CSS for the user interface;
+Node.js with Express for the API server; and PostgreSQL accessed through the Prisma ORM. Shared
+data models and schema changes MUST be managed through Prisma migrations committed to version
+control. Introducing an alternative framework, ORM, linter/formatter, or additional workspace MUST
+NOT occur without amending this constitution.
 
 Rationale: a single mandated stack avoids fragmentation, keeps tooling consistent across
 contributors, and makes CI and onboarding predictable.
@@ -83,13 +85,19 @@ releasable and traceable.
 
 ## Technology Stack & Platform Constraints
 
-- Repository Structure: single monorepo with exactly two workspaces, `api` and `app`.
+- Repository Structure: single monorepo with exactly two workspaces, `api` and `web-app`.
   - `api`: Node.js API server (Express, Prisma, PostgreSQL) implementing the OpenAPI contract.
-  - `app`: React single-page application (Vite+, Tailwind CSS) consuming the OpenAPI contract.
+  - `web-app`: mobile-first React single-page application (Vite+, Tailwind CSS) consuming the
+    OpenAPI contract.
 - Workspace Boundaries: workspace-specific code MUST stay inside its workspace; both workspaces
   MUST conform to the same shared, version-controlled OpenAPI 3.2.1 contract.
 - Language: TypeScript with strict mode enabled in every package and workspace.
 - Frontend: React styled with Tailwind CSS, built and served via Vite+.
+- Frontend Viewport Support: `web-app` MUST be designed mobile-first, with base styles authored
+  for mobile and progressively enhanced for desktop. The ONLY supported viewports are mobile and
+  desktop; tablet and any other intermediate or alternate viewports are out of scope and MUST NOT
+  be treated as supported design or test targets. Automated UI tests MUST cover mobile and
+  desktop viewports.
 - Backend: Node.js with Express.
 - Database: PostgreSQL, accessed exclusively through the Prisma ORM with versioned migrations.
 - API Contract: OpenAPI 3.2.1 documents kept in version control and validated in CI.
@@ -103,7 +111,8 @@ releasable and traceable.
 2. Contract: define or update the OpenAPI 3.2.1 contract for every affected endpoint, schema, and
    error response; review and approve it before code changes.
 3. Implement and Test: write Vitest unit/integration tests and Playwright E2E tests alongside the
-   server (Express + Prisma) and client (React + Tailwind CSS) changes.
+   server (`api`: Express + Prisma) and client (`web-app`: React + Tailwind CSS) changes. UI tests
+   MUST cover the mobile and desktop viewports.
 4. Verify: run Oxlint, Oxfmt, TypeScript type checking, Vitest, Playwright, and contract validation;
    all MUST pass before review approval.
 5. Commit: use Conventional Commits; commitlint MUST pass on every commit.
@@ -124,4 +133,4 @@ Every pull request and review MUST verify compliance with these principles. Devi
 explicitly justified in the review record or resolved before merge. Principle names and rules
 remain binding until formally amended under this procedure.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 2.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
