@@ -240,6 +240,50 @@ describe('TodoListPage', () => {
     expect(screen.queryByTestId('pagination-next')).toBeNull();
   });
 
+  it('retries a failed page load and recovers without stale rows', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+      )
+      .mockResolvedValueOnce(jsonResponse(envelope([todo], { total: 25, limit: 10, offset: 0 })));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderList();
+
+    expect(await screen.findByTestId('todo-list-error')).toBeTruthy();
+    expect(screen.queryByTestId('pagination-nav')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+
+    expect(await screen.findByText('Buy milk')).toBeTruthy();
+    expect(screen.queryByTestId('todo-list-error')).toBeNull();
+    expect(screen.getByTestId('todo-list-page-status').textContent).toBe('Page 1 of 3');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a clear form error when adding a TODO fails and keeps the current page', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(envelope([todo], { total: 1, limit: 10, offset: 0 })))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderList();
+
+    await screen.findByText('Buy milk');
+    fireEvent.change(screen.getByLabelText(/new todo/i), {
+      target: { value: 'Walk dog' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+
+    expect(await screen.findByText('Storage unavailable')).toBeTruthy();
+    expect(screen.getByText('Buy milk')).toBeTruthy();
+    expect(screen.getByTestId('todo-list-page-status').textContent).toBe('Page 1 of 1');
+  });
+
   it('shows validation feedback for empty descriptions and does not call the API', async () => {
     const fetchMock = vi
       .fn()

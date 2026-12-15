@@ -87,6 +87,41 @@ describe('TodoEditPage', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
 
+  it('shows a clear error when loading or saving fails due to storage unavailability', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+        ),
+    );
+
+    const { unmount } = renderEdit();
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Storage unavailable');
+    expect(screen.queryByLabelText(/description/i)).toBeNull();
+    unmount();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(todo))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderEdit();
+
+    const input = await screen.findByLabelText(/description/i);
+    fireEvent.change(input, { target: { value: 'Buy oat milk' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Storage unavailable');
+    expect(screen.getByText('Edit TODO')).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
   it('shows a not-found message for a missing TODO', async () => {
     vi.stubGlobal(
       'fetch',

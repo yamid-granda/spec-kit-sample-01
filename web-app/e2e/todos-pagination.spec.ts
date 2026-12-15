@@ -81,6 +81,7 @@ test.describe('TODO list pagination browsing', () => {
       );
       await expect(page.getByTestId('pagination-previous')).toBeDisabled();
       await expect(page.getByTestId('pagination-next')).toBeEnabled();
+      await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeVisible();
 
       const pageChangeStartedAt = Date.now();
       await page.getByTestId('pagination-next').click();
@@ -121,6 +122,44 @@ test.describe('TODO list pagination browsing', () => {
       await expect(page.getByTestId('pagination-next')).toBeDisabled();
       await expect(page.getByTestId('pagination-previous')).toBeEnabled();
     } finally {
+      await deleteTodos(page, seededIds);
+    }
+  });
+
+  test('shows a clear load error without stale rows and recovers on retry', async ({ page }) => {
+    const seededIds = await seedTodos(page, 12);
+    let shouldFail = true;
+    await page.route('**/api/v1/todos?*', async (route) => {
+      if (shouldFail && route.request().method() === 'GET') {
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    try {
+      await page.goto('/');
+
+      await expect(page.getByTestId('todo-list-error')).toHaveText('Storage unavailable');
+      await expect(page.getByTestId('todo-list-empty')).toHaveCount(0);
+      await expect(page.getByTestId('todo-list-table')).toHaveCount(0);
+      await expect(page.getByTestId('pagination-nav')).toHaveCount(0);
+
+      shouldFail = false;
+      await page.getByRole('button', { name: 'Retry' }).click();
+
+      await expect(page.getByTestId('todo-list-error')).toHaveCount(0);
+      await expect(page.getByTestId('pagination-nav')).toBeVisible();
+      await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 2');
+      await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 12 TODOs');
+    } finally {
+      await page.unroute('**/api/v1/todos?*');
       await deleteTodos(page, seededIds);
     }
   });

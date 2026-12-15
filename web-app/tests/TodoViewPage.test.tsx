@@ -45,6 +45,22 @@ describe('TodoViewPage', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('shows a clear error instead of stale data when storage is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+        ),
+    );
+
+    renderView();
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Storage unavailable');
+    expect(screen.queryByText('Buy milk')).toBeNull();
+  });
+
   it('shows a not-found message with a link back to the list for missing TODOs', async () => {
     vi.stubGlobal(
       'fetch',

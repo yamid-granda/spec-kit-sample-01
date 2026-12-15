@@ -66,6 +66,41 @@ describe('TodoDeletePage', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a clear error when loading or deleting fails due to storage unavailability', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+        ),
+    );
+
+    const { unmount } = renderDelete();
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Storage unavailable');
+    expect(screen.queryByRole('button', { name: /delete todo/i })).toBeNull();
+    unmount();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(todo))
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderDelete();
+
+    await screen.findByText('Buy milk');
+    fireEvent.click(screen.getByRole('button', { name: /delete todo/i }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Storage unavailable');
+    expect(screen.queryByText('List page')).toBeNull();
+    expect(screen.getByRole('button', { name: /delete todo/i })).toBeTruthy();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
   it('shows a not-found message for a missing TODO', async () => {
     vi.stubGlobal(
       'fetch',

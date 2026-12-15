@@ -163,6 +163,56 @@ describe('TODO list pagination API', () => {
     expect(allIds).toEqual(persisted.map((todo) => todo.id));
   });
 
+  it('orders TODOs with identical creation timestamps deterministically by id descending', async () => {
+    const createdAt = new Date('2026-02-01T12:00:00.000Z');
+    const ids = Array.from(
+      { length: 12 },
+      (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+    );
+    await prisma.todo.createMany({
+      data: ids.map((id) => ({
+        id,
+        description: `Tie ${id.slice(-2)}`,
+        createdAt,
+        updatedAt: createdAt,
+      })),
+    });
+    const expectedOrder = [...ids].sort().reverse();
+
+    const firstPage = await request(app).get('/api/v1/todos?limit=10&offset=0');
+    expect(firstPage.status).toBe(200);
+    expect(firstPage.body.items.map((todo: { id: string }) => todo.id)).toEqual(
+      expectedOrder.slice(0, 10),
+    );
+
+    const secondPage = await request(app).get('/api/v1/todos?limit=10&offset=10');
+    expect(secondPage.status).toBe(200);
+    expect(secondPage.body.items.map((todo: { id: string }) => todo.id)).toEqual(
+      expectedOrder.slice(10),
+    );
+    expect(new Set([...expectedOrder.slice(0, 10), ...expectedOrder.slice(10)]).size).toBe(12);
+  });
+
+  it('persists paging order and metadata across separate app instances', async () => {
+    await seedTodos(12);
+    const secondApp = createApp();
+    const firstPage = await request(secondApp).get('/api/v1/todos?limit=10&offset=0');
+    const secondPage = await request(secondApp).get('/api/v1/todos?limit=10&offset=10');
+
+    expect(firstPage.status).toBe(200);
+    expect(secondPage.status).toBe(200);
+    expect(firstPage.body).toMatchObject({ total: 12, limit: 10, offset: 0 });
+    expect(secondPage.body).toMatchObject({ total: 12, limit: 10, offset: 10 });
+    const descriptions = [
+      ...firstPage.body.items.map((todo: { description: string }) => todo.description),
+      ...secondPage.body.items.map((todo: { description: string }) => todo.description),
+    ];
+    expect(descriptions).toHaveLength(12);
+    expect(new Set(descriptions).size).toBe(12);
+    expect(descriptions[0]).toBe('TODO 011');
+    expect(descriptions[11]).toBe('TODO 000');
+  });
+
   it('reports accurate metadata for a valid page after concurrent inserts', async () => {
     await seedTodos(25);
     const first = await request(app).get('/api/v1/todos?limit=10&offset=0');
@@ -180,6 +230,29 @@ describe('TODO list pagination API', () => {
     expect(second.body.offset).toBe(10);
     expect(second.body.items).toHaveLength(10);
     expect(new Set(second.body.items.map((todo: { id: string }) => todo.id)).size).toBe(10);
+  });
+
+  it('keeps p95 list latency under 200 ms with bounded take/skip queries', async () => {
+    await seedTodos(250);
+    await request(app).get('/api/v1/todos?limit=10&offset=0');
+
+    const latencies: number[] = [];
+    for (let sample = 0; sample < 40; sample += 1) {
+      const offset = (sample % 5) * 10;
+      const startedAt = performance.now();
+      const response = await request(app).get(`/api/v1/todos?limit=10&offset=${offset}`);
+      latencies.push(performance.now() - startedAt);
+
+      expect(response.status).toBe(200);
+      expect(response.body.total).toBe(250);
+      expect(response.body.limit).toBe(10);
+      expect(response.body.offset).toBe(offset);
+      expect(response.body.items.length).toBeLessThanOrEqual(10);
+    }
+
+    latencies.sort((left, right) => left - right);
+    const p95 = latencies[Math.ceil(latencies.length * 0.95) - 1];
+    expect(p95).toBeLessThan(200);
   });
 
   it('keeps page items and total from one consistent snapshot during concurrent deletes', async () => {

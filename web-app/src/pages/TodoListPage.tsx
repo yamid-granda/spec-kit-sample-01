@@ -149,13 +149,20 @@ export function TodoListPage() {
         </p>
       ) : null}
       {loadError ? (
-        <p
+        <div
           role="alert"
-          data-testid="todo-list-error"
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          className="flex flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 lg:flex-row lg:items-center lg:justify-between"
         >
-          {loadError}
-        </p>
+          <p data-testid="todo-list-error">{loadError}</p>
+          <button
+            type="button"
+            data-testid="todo-list-retry"
+            onClick={() => void loadPage(getListOffset())}
+            className="min-h-10 self-start rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:self-auto"
+          >
+            Retry
+          </button>
+        </div>
       ) : null}
       {isEmpty ? (
         <p
