@@ -1,4 +1,4 @@
-import type { Todo as PrismaTodo } from '@prisma/client';
+import { Prisma, type Todo as PrismaTodo } from '@prisma/client';
 import { ApiError } from '../lib/errors';
 import type { PaginationParams } from '../lib/paginationValidation';
 import { prisma } from '../lib/prisma';
@@ -28,14 +28,18 @@ function toTodoDto(todo: PrismaTodo): TodoDto {
 
 export async function listTodos(pagination: PaginationParams): Promise<PaginatedTodosDto> {
   const { limit, offset } = pagination;
-  const [todos, total] = await prisma.$transaction([
-    prisma.todo.findMany({
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: offset,
-      take: limit,
-    }),
-    prisma.todo.count(),
-  ]);
+  const [todos, total] = await prisma.$transaction(
+    async (tx) => {
+      const page = await tx.todo.findMany({
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: offset,
+        take: limit,
+      });
+      const count = await tx.todo.count();
+      return [page, count] as const;
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
   return {
     items: todos.map(toTodoDto),
     total,

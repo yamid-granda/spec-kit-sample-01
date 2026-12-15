@@ -82,10 +82,12 @@ test.describe('TODO list pagination browsing', () => {
       await expect(page.getByTestId('pagination-previous')).toBeDisabled();
       await expect(page.getByTestId('pagination-next')).toBeEnabled();
 
+      const pageChangeStartedAt = Date.now();
       await page.getByTestId('pagination-next').click();
 
       const secondPage = await fetchPage(page, 10);
       await expect(page.getByTestId('todo-list-page-status')).toHaveText(`Page 2 of ${totalPages}`);
+      expect(Date.now() - pageChangeStartedAt).toBeLessThan(2000);
       await expect(listRows).toHaveCount(secondPage.items.length);
       for (const [index, item] of secondPage.items.entries()) {
         expect(await listRows.nth(index).getAttribute('data-testid')).toBe(

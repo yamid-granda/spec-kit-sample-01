@@ -181,4 +181,27 @@ describe('TODO list pagination API', () => {
     expect(second.body.items).toHaveLength(10);
     expect(new Set(second.body.items.map((todo: { id: string }) => todo.id)).size).toBe(10);
   });
+
+  it('keeps page items and total from one consistent snapshot during concurrent deletes', async () => {
+    await seedTodos(30);
+    const persisted = await prisma.todo.findMany({ orderBy: [{ createdAt: 'asc' }] });
+
+    const readRequests = Array.from({ length: 60 }, async () => {
+      const response = await request(app).get('/api/v1/todos?limit=100&offset=0');
+      expect(response.status).toBe(200);
+      expect(response.body.limit).toBe(100);
+      expect(response.body.offset).toBe(0);
+      expect(response.body.items).toHaveLength(response.body.total);
+      const ids = response.body.items.map((todo: { id: string }) => todo.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+    const deleteRequests = persisted.map((todo) => request(app).delete(`/api/v1/todos/${todo.id}`));
+
+    const deletions = await Promise.all(deleteRequests);
+    for (const deletion of deletions) {
+      expect(deletion.status).toBe(204);
+    }
+    await Promise.all(readRequests);
+    expect(await prisma.todo.count()).toBe(0);
+  });
 });

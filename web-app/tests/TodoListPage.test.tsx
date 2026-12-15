@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TodoListPage } from '../src/pages/TodoListPage';
@@ -153,6 +153,52 @@ describe('TodoListPage', () => {
       }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/todos?limit=10&offset=0', undefined);
+  });
+
+  it('shows the loading indicator while the initial request is pending and replaces it with the page', async () => {
+    let resolveFetch: (response: Response) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending));
+
+    renderList();
+
+    expect(screen.getByTestId('todo-list-loading').textContent).toBe('Loading TODOs...');
+    expect(screen.queryByTestId('todo-list-table')).toBeNull();
+    expect(screen.queryByTestId('todo-list-empty')).toBeNull();
+    expect(screen.queryByTestId('todo-list-error')).toBeNull();
+
+    await act(async () => {
+      resolveFetch(jsonResponse(envelope([todo], { total: 1, limit: 10, offset: 0 })));
+    });
+
+    expect(await screen.findByText('Buy milk')).toBeTruthy();
+    expect(screen.queryByTestId('todo-list-loading')).toBeNull();
+    expect(screen.getByTestId('todo-list-page-status').textContent).toBe('Page 1 of 1');
+  });
+
+  it('replaces the loading indicator with a load error when the pending request fails', async () => {
+    let resolveFetch: (response: Response) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => {
+      resolveFetch = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending));
+
+    renderList();
+
+    expect(screen.getByTestId('todo-list-loading')).toBeTruthy();
+
+    await act(async () => {
+      resolveFetch(
+        jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'Storage unavailable' } }, 500),
+      );
+    });
+
+    expect(await screen.findByTestId('todo-list-error')).toBeTruthy();
+    expect(screen.getByTestId('todo-list-error').textContent).toBe('Storage unavailable');
+    expect(screen.queryByTestId('todo-list-loading')).toBeNull();
+    expect(screen.queryByTestId('todo-list-empty')).toBeNull();
   });
 
   it('shows the empty state with a single disabled page when no TODOs exist', async () => {

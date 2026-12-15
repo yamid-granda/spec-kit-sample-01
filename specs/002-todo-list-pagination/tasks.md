@@ -371,3 +371,11 @@ Task: "Playwright E2E in web-app/e2e/todos-pagination-consistency.spec.ts"
   instead of duplicating them
 - No Prisma schema change or migration is needed; the existing `Todo` model and `createdAt` index
   are reused
+
+---
+
+## Phase 7: Convergence
+
+- [x] T023 Ensure `items` and `total` are read from a consistent snapshot in `api/src/services/todoService.ts` by using an interactive Prisma transaction with `RepeatableRead` isolation (or an equivalent single-snapshot query), and add automated coverage for concurrent writes between page and metadata reads per FR-007, Edge Cases (concurrent adds/deletes), and `research.md` decision 3 (partial)
+- [x] T024 Add a component test in `web-app/tests/TodoListPage.test.tsx` proving the loading indicator (`todo-list-loading`) is shown while the page request is pending and replaced after data or an error resolves, per T007 and FR-014 (partial)
+- [x] T025 Add automated verification in `web-app/e2e/todos-pagination.spec.ts` that a page change completes in under 2 seconds after awaiting the updated page status, per SC-006 and `plan.md` Performance Goals (partial)
