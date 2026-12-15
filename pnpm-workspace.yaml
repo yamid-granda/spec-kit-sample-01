@@ -1,0 +1,9 @@
+packages:
+  - api
+  - web-app
+minimumReleaseAgeExclude:
+  - '@redocly/cli@2.93.0'
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true

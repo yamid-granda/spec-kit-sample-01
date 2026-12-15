@@ -36,19 +36,19 @@ of each story.
 
 **Purpose**: Project initialization and basic structure
 
-- [ ] T001 Create root workspace scaffold in `pnpm-workspace.yaml` (only `api` and `web-app`),
+- [x] T001 Create root workspace scaffold in `pnpm-workspace.yaml` (only `api` and `web-app`),
   root `package.json` with aggregate gate scripts (`lint`, `fmt:check`, `typecheck`, `test`,
   `test:e2e`, `contract:lint`, `contract:types`), and `.gitignore`
-- [ ] T002 [P] Add root tooling config: `commitlint.config.mjs` (Conventional Commits),
+- [x] T002 [P] Add root tooling config: `commitlint.config.mjs` (Conventional Commits),
   Vite+ Oxlint and Oxfmt configuration files, and workspace package scripts wiring
-- [ ] T003 [P] Initialize `api` workspace TypeScript strict project in `api/package.json`,
+- [x] T003 [P] Initialize `api` workspace TypeScript strict project in `api/package.json`,
   `api/tsconfig.json` (`strict: true`), installing Express 5, Prisma, Zod, Supertest, Vitest, and
   Vite+ dev tooling per `specs/001-todo-list/plan.md`
-- [ ] T004 [P] Initialize `web-app` workspace TypeScript strict project in `web-app/package.json`,
+- [x] T004 [P] Initialize `web-app` workspace TypeScript strict project in `web-app/package.json`,
   `web-app/tsconfig.json` (`strict: true`), `web-app/vite.config.ts` (React, Tailwind CSS, `/api`
   proxy to `http://localhost:3000`), and `web-app/index.html`, installing React 19,
   `react-router`, Tailwind CSS, testing-library, Vitest, and Playwright per `plan.md`
-- [ ] T005 Promote the reviewed OpenAPI 3.2.1 contract from
+- [x] T005 Promote the reviewed OpenAPI 3.2.1 contract from
   `specs/001-todo-list/contracts/openapi.yaml` to canonical `contracts/openapi.yaml` and configure
   `contract:lint` (`@redocly/cli`) plus `contract:types` (`openapi-typescript` generating
   `api/src/generated/openapi.d.ts` and `web-app/src/generated/openapi.d.ts`)
@@ -61,27 +61,27 @@ of each story.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T006 Create Prisma schema `api/prisma/schema.prisma` with the `Todo` model and generate the
+- [x] T006 Create Prisma schema `api/prisma/schema.prisma` with the `Todo` model and generate the
   initial PostgreSQL migration in `api/prisma/migrations/` plus `api/.env.example`; field
   constraints per `[data-model.md](./data-model.md)` `Todo.id`, `Todo.description`,
   `Todo.createdAt`, `Todo.updatedAt`
-- [ ] T007 [P] Create Prisma client singleton in `api/src/lib/prisma.ts`
-- [ ] T008 [P] Create Zod request validation schemas in `api/src/lib/todoValidation.ts` per
+- [x] T007 [P] Create Prisma client singleton in `api/src/lib/prisma.ts`
+- [x] T008 [P] Create Zod request validation schemas in `api/src/lib/todoValidation.ts` per
   `[data-model.md](./data-model.md)` `Todo.description` and contract request schemas
-- [ ] T009 [P] Create Express app factory `api/src/app.ts`, server entrypoint `api/src/server.ts`,
+- [x] T009 [P] Create Express app factory `api/src/app.ts`, server entrypoint `api/src/server.ts`,
   JSON error envelope middleware `api/src/middleware/errorHandler.ts` matching
   `ErrorResponse` in `contracts/openapi.yaml`, and base router mount in `api/src/routes/todos.ts`
   at `/api/v1/todos`
-- [ ] T010 [P] Create API test infrastructure: `api/vitest.config.ts`, test database
+- [x] T010 [P] Create API test infrastructure: `api/vitest.config.ts`, test database
   migrate/cleanup helpers in `api/tests/helpers/db.ts`, and Ajv contract schema validator helper
   in `api/tests/helpers/openapi.ts`
-- [ ] T011 [P] Create typed API client in `web-app/src/api/todos.ts` using generated types from
+- [x] T011 [P] Create typed API client in `web-app/src/api/todos.ts` using generated types from
   `web-app/src/generated/openapi.d.ts` covering all contract operations and normalizing
   `ErrorResponse`
-- [ ] T012 [P] Create SPA shell in `web-app/src/main.tsx`, `web-app/src/index.css` (Tailwind
+- [x] T012 [P] Create SPA shell in `web-app/src/main.tsx`, `web-app/src/index.css` (Tailwind
   mobile-first base), `web-app/src/App.tsx` (router shell with not-found route), shared
   `web-app/src/components/Layout.tsx`, and `web-app/src/pages/NotFoundPage.tsx`
-- [ ] T013 [P] Create Playwright config `web-app/playwright.config.ts` with exactly two viewport
+- [x] T013 [P] Create Playwright config `web-app/playwright.config.ts` with exactly two viewport
   projects (mobile e.g. 390×844, desktop e.g. 1440×900) and `webServer` entries starting API and
   web-app per `plan.md`
 
@@ -100,31 +100,31 @@ mobile and desktop Playwright projects pass.
 
 ### Tests for User Story 1 (write first, ensure they FAIL before implementation)
 
-- [ ] T014 [P] [US1] Contract tests for `GET /todos`, `POST /todos`, `GET /todos/{todoId}` and
+- [x] T014 [P] [US1] Contract tests for `GET /todos`, `POST /todos`, `GET /todos/{todoId}` and
   `400`/`404` error responses against `contracts/openapi.yaml` in
   `api/tests/contract/todos-list-create-get.test.ts`
-- [ ] T015 [P] [US1] Integration tests for create/list/get, whitespace trimming, validation
+- [x] T015 [P] [US1] Integration tests for create/list/get, whitespace trimming, validation
   rejection, newest-first ordering, and persistence across app instances in
   `api/tests/integration/todos-create-list-get.test.ts` using the test PostgreSQL database
-- [ ] T016 [P] [US1] Web-app unit/component tests for list add form, validation feedback, actions
+- [x] T016 [P] [US1] Web-app unit/component tests for list add form, validation feedback, actions
   column (view/edit/delete), and view page rendering in `web-app/tests/TodoListPage.test.tsx` and
   `web-app/tests/TodoViewPage.test.tsx`
-- [ ] T017 [P] [US1] Playwright E2E tests for add/list/view journeys, empty-description
+- [x] T017 [P] [US1] Playwright E2E tests for add/list/view journeys, empty-description
   validation, SPA navigation without full reload, direct URL refresh, and not-found view in
   `web-app/e2e/todos-add-view.spec.ts` (runs in both mobile and desktop projects)
 
 ### Implementation for User Story 1
 
-- [ ] T018 [US1] Implement Prisma-backed list/create/get operations in
+- [x] T018 [US1] Implement Prisma-backed list/create/get operations in
   `api/src/services/todoService.ts` conforming to `[data-model.md](./data-model.md)` `Todo.id`,
   `Todo.description`, `Todo.createdAt`, `Todo.updatedAt` and the ordering rule in `data-model.md`
-- [ ] T019 [US1] Implement `GET /todos`, `POST /todos`, and `GET /todos/{todoId}` handlers in
+- [x] T019 [US1] Implement `GET /todos`, `POST /todos`, and `GET /todos/{todoId}` handlers in
   `api/src/routes/todos.ts` with request validation, `201`/`200`/`400`/`404`/`500` mapping per
   `contracts/openapi.yaml`
-- [ ] T020 [US1] Implement TODO list view in `web-app/src/pages/TodoListPage.tsx` (add form,
+- [x] T020 [US1] Implement TODO list view in `web-app/src/pages/TodoListPage.tsx` (add form,
   loading/error/validation states, table rows showing description, creation date, updated date,
   and actions column containing view/edit/delete links) and register `/` in `web-app/src/App.tsx`
-- [ ] T021 [US1] Implement read-only view page in `web-app/src/pages/TodoViewPage.tsx` (description,
+- [x] T021 [US1] Implement read-only view page in `web-app/src/pages/TodoViewPage.tsx` (description,
   creation date, updated date, back link, not-found handling) and register `/todos/:id` in
   `web-app/src/App.tsx`
 
@@ -144,26 +144,26 @@ pass.
 
 ### Tests for User Story 2 (write first, ensure they FAIL before implementation)
 
-- [ ] T022 [P] [US2] Contract tests for `PATCH /todos/{todoId}` success, validation error, and
+- [x] T022 [P] [US2] Contract tests for `PATCH /todos/{todoId}` success, validation error, and
   not-found responses against `contracts/openapi.yaml` in
   `api/tests/contract/todos-update.test.ts`
-- [ ] T023 [P] [US2] Integration tests for description update, creation-date immutability,
+- [x] T023 [P] [US2] Integration tests for description update, creation-date immutability,
   updated-date refresh (including unchanged-description save), whitespace handling, and missing
   TODO in `api/tests/integration/todos-update.test.ts`
-- [ ] T024 [P] [US2] Web-app component tests for edit page prefill, save, cancel, validation
+- [x] T024 [P] [US2] Web-app component tests for edit page prefill, save, cancel, validation
   feedback, and not-found handling in `web-app/tests/TodoEditPage.test.tsx`
-- [ ] T025 [P] [US2] Playwright E2E tests for edit page navigation, save persistence, cancel
+- [x] T025 [P] [US2] Playwright E2E tests for edit page navigation, save persistence, cancel
   discard, validation, and direct URL refresh in `web-app/e2e/todos-edit.spec.ts` (mobile and
   desktop projects)
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Implement TODO update operation in `api/src/services/todoService.ts` conforming to
+- [x] T026 [US2] Implement TODO update operation in `api/src/services/todoService.ts` conforming to
   `[data-model.md](./data-model.md)` `Todo.id`, `Todo.description`, `Todo.createdAt`,
   `Todo.updatedAt` and the lifecycle rules in `data-model.md`
-- [ ] T027 [US2] Implement `PATCH /todos/{todoId}` handler in `api/src/routes/todos.ts` with
+- [x] T027 [US2] Implement `PATCH /todos/{todoId}` handler in `api/src/routes/todos.ts` with
   validation and `200`/`400`/`404`/`500` mapping per `contracts/openapi.yaml`
-- [ ] T028 [US2] Implement edit page in `web-app/src/pages/TodoEditPage.tsx` (prefilled
+- [x] T028 [US2] Implement edit page in `web-app/src/pages/TodoEditPage.tsx` (prefilled
   description, save and cancel actions, validation feedback, not-found handling) and register
   `/todos/:id/edit` in `web-app/src/App.tsx`
 
@@ -182,24 +182,24 @@ absent after refresh/restart, missing TODO shows not-found, and both viewports p
 
 ### Tests for User Story 3 (write first, ensure they FAIL before implementation)
 
-- [ ] T029 [P] [US3] Contract tests for `DELETE /todos/{todoId}` `204` and `404` responses against
+- [x] T029 [P] [US3] Contract tests for `DELETE /todos/{todoId}` `204` and `404` responses against
   `contracts/openapi.yaml` in `api/tests/contract/todos-delete.test.ts`
-- [ ] T030 [P] [US3] Integration tests for permanent deletion, persistence after delete, not-found
+- [x] T030 [P] [US3] Integration tests for permanent deletion, persistence after delete, not-found
   deletion, and remaining list integrity in `api/tests/integration/todos-delete.test.ts`
-- [ ] T031 [P] [US3] Web-app component tests for delete page details, confirm, cancel, and
+- [x] T031 [P] [US3] Web-app component tests for delete page details, confirm, cancel, and
   not-found handling in `web-app/tests/TodoDeletePage.test.tsx`
-- [ ] T032 [P] [US3] Playwright E2E tests for delete page navigation, cancel, confirm, persistence
+- [x] T032 [P] [US3] Playwright E2E tests for delete page navigation, cancel, confirm, persistence
   after reload, direct URL refresh, and missing TODO in `web-app/e2e/todos-delete.spec.ts`
   (mobile and desktop projects)
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] Implement permanent delete operation in `api/src/services/todoService.ts`
+- [x] T033 [US3] Implement permanent delete operation in `api/src/services/todoService.ts`
   conforming to `[data-model.md](./data-model.md)` `Todo.id` and the lifecycle rules in
   `data-model.md`
-- [ ] T034 [US3] Implement `DELETE /todos/{todoId}` handler in `api/src/routes/todos.ts` returning
+- [x] T034 [US3] Implement `DELETE /todos/{todoId}` handler in `api/src/routes/todos.ts` returning
   `204` or `404`/`500` per `contracts/openapi.yaml`
-- [ ] T035 [US3] Implement delete confirmation page in `web-app/src/pages/TodoDeletePage.tsx`
+- [x] T035 [US3] Implement delete confirmation page in `web-app/src/pages/TodoDeletePage.tsx`
   (TODO details, explicit confirm and cancel, error/not-found handling) and register
   `/todos/:id/delete` in `web-app/src/App.tsx`
 
@@ -211,16 +211,16 @@ absent after refresh/restart, missing TODO shows not-found, and both viewports p
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T036 [P] Add production static serving of `web-app/dist` with SPA fallback for non-API
+- [x] T036 [P] Add production static serving of `web-app/dist` with SPA fallback for non-API
   routes in `api/src/app.ts` so direct action-page URLs work in production without shadowing
   `/api/v1`
-- [ ] T037 [P] Polish mobile-first Tailwind styling and accessibility across
+- [x] T037 [P] Polish mobile-first Tailwind styling and accessibility across
   `web-app/src/pages/`, `web-app/src/components/`, and `web-app/src/index.css`: base mobile styles
   with desktop enhancements only, no tablet/other viewport targets, accessible action labels,
   visible loading/error/empty states
-- [ ] T038 [P] Create CI workflow `.github/workflows/ci.yml` running PostgreSQL service and all
+- [x] T038 [P] Create CI workflow `.github/workflows/ci.yml` running PostgreSQL service and all
   gates: contract lint, Oxlint, Oxfmt check, strict typecheck, Vitest, Playwright, commitlint
-- [ ] T039 Run end-to-end validation scenarios from `specs/001-todo-list/quickstart.md` and all
+- [x] T039 Run end-to-end validation scenarios from `specs/001-todo-list/quickstart.md` and all
   root quality gates (`contract:lint`, `lint`, `fmt:check`, `typecheck`, `test`, `test:e2e`),
   fixing failures in the relevant workspace files until all pass
 

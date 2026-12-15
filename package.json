@@ -1,0 +1,28 @@
+{
+  "name": "todo-list-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "contract:lint": "redocly lint contracts/openapi.yaml",
+    "contract:types": "openapi-typescript contracts/openapi.yaml -o api/src/generated/openapi.d.ts && openapi-typescript contracts/openapi.yaml -o web-app/src/generated/openapi.d.ts",
+    "lint": "vp lint",
+    "fmt": "vp fmt --write",
+    "fmt:check": "vp fmt --check",
+    "typecheck": "pnpm --filter api typecheck && pnpm --filter web-app typecheck",
+    "test": "pnpm --filter api test && pnpm --filter web-app test",
+    "test:e2e": "pnpm --filter web-app test:e2e",
+    "dev": "pnpm -r --parallel dev",
+    "commitlint": "commitlint --edit"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@redocly/cli": "^2.93.0",
+    "@types/node": "^24.0.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
+  },
+  "packageManager": "pnpm@12.9.1"
+}

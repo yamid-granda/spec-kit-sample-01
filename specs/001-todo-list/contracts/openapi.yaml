@@ -6,6 +6,10 @@ info:
     HTTP API for the single-list TODO application. Every TODO exposes exactly three
     user-facing data attributes: description text, creation date, and updated date.
     The UUID `id` is an internal resource identifier used to address TODOs.
+  license:
+    name: MIT
+    identifier: MIT
+security: []
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development server
