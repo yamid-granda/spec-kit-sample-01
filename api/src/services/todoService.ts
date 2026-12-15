@@ -1,5 +1,6 @@
 import type { Todo as PrismaTodo } from '@prisma/client';
 import { ApiError } from '../lib/errors';
+import type { PaginationParams } from '../lib/paginationValidation';
 import { prisma } from '../lib/prisma';
 
 export interface TodoDto {
@@ -7,6 +8,13 @@ export interface TodoDto {
   description: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PaginatedTodosDto {
+  items: TodoDto[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 function toTodoDto(todo: PrismaTodo): TodoDto {
@@ -18,11 +26,22 @@ function toTodoDto(todo: PrismaTodo): TodoDto {
   };
 }
 
-export async function listTodos(): Promise<TodoDto[]> {
-  const todos = await prisma.todo.findMany({
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-  });
-  return todos.map(toTodoDto);
+export async function listTodos(pagination: PaginationParams): Promise<PaginatedTodosDto> {
+  const { limit, offset } = pagination;
+  const [todos, total] = await prisma.$transaction([
+    prisma.todo.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: offset,
+      take: limit,
+    }),
+    prisma.todo.count(),
+  ]);
+  return {
+    items: todos.map(toTodoDto),
+    total,
+    limit,
+    offset,
+  };
 }
 
 export async function createTodo(description: string): Promise<TodoDto> {

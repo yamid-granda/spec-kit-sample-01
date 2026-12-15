@@ -28,8 +28,9 @@ describe('TODO delete flow', () => {
     const secondApp = createApp();
     const list = await request(secondApp).get('/api/v1/todos');
     expect(list.status).toBe(200);
-    expect(list.body).toHaveLength(1);
-    expect(list.body[0]).toMatchObject({
+    expect(list.body).toMatchObject({ total: 1, limit: 10, offset: 0 });
+    expect(list.body.items).toHaveLength(1);
+    expect(list.body.items[0]).toMatchObject({
       id: keep.body.id,
       description: 'Keep me',
     });

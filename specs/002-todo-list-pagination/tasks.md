@@ -37,7 +37,7 @@ of each story.
 
 **Purpose**: Promote the reviewed pagination contract and align generated types before any code
 
-- [ ] T001 Promote the reviewed updated OpenAPI 3.2.1 contract from
+- [x] T001 Promote the reviewed updated OpenAPI 3.2.1 contract from
   `specs/002-todo-list-pagination/contracts/openapi.yaml` to canonical `contracts/openapi.yaml`,
   run `pnpm contract:lint`, and regenerate types with `pnpm contract:types` into
   `api/src/generated/openapi.d.ts` and `web-app/src/generated/openapi.d.ts`; confirm the contract
@@ -54,24 +54,24 @@ that MUST exist before any user story can be exercised end to end
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T002 [P] Implement API pagination query parsing/validation in
+- [x] T002 [P] Implement API pagination query parsing/validation in
   `api/src/lib/paginationValidation.ts` for `limit` and `offset` (defaults, integer/bounds rules,
   field-level errors) per `[data-model.md](./data-model.md)` request parameters `limit` and
   `offset` and its validation rules; expose a typed parse result usable by the route handler
-- [ ] T003 [P] Update `api/src/services/todoService.ts` `listTodos({ limit, offset })` to query a
+- [x] T003 [P] Update `api/src/services/todoService.ts` `listTodos({ limit, offset })` to query a
   bounded page with Prisma `findMany` (`skip`/`take`, deterministic order) plus `count` in a
   consistent snapshot and return `{ items, total, limit, offset }` conforming to
   `[data-model.md](./data-model.md)` `Todo.id`, `Todo.description`, `Todo.createdAt`,
   `Todo.updatedAt`, `Page.items`, `Page.total`, `Page.limit`, and `Page.offset`
-- [ ] T004 Update `GET /todos` in `api/src/routes/todos.ts` to parse query parameters with
+- [x] T004 Update `GET /todos` in `api/src/routes/todos.ts` to parse query parameters with
   `api/src/lib/paginationValidation.ts`, return `200` `PaginatedTodos` from
   `api/src/services/todoService.ts`, and map invalid parameters to `400 VALIDATION_ERROR`
   `ErrorResponse` with `fieldErrors` per `contracts/openapi.yaml` (depends on T001, T002, T003)
-- [ ] T005 [P] Update typed list client `listTodos(params?: { limit?: number; offset?: number })`
+- [x] T005 [P] Update typed list client `listTodos(params?: { limit?: number; offset?: number })`
   in `web-app/src/api/todos.ts` to return `PaginatedTodos` from
   `web-app/src/generated/openapi.d.ts` and append provided `limit`/`offset` query parameters
   (depends on T001)
-- [ ] T006 [P] Create page math helpers and in-memory list page state in
+- [x] T006 [P] Create page math helpers and in-memory list page state in
   `web-app/src/lib/pagination.ts` (`PAGE_SIZE = 10`, page count, current page number,
   `clampOffset(offset, limit, total)`) and `web-app/src/state/listPageState.ts`
   (get/set/reset current list offset across SPA navigation) per `[data-model.md](./data-model.md)`
@@ -94,14 +94,14 @@ row actions work on any page, in both mobile and desktop Playwright projects.
 
 ### Tests for User Story 1 (write first, ensure they FAIL before implementation) ⚠️
 
-- [ ] T007 [P] [US1] Add web-app component tests in
+- [x] T007 [P] [US1] Add web-app component tests in
   `web-app/tests/PaginationControls.test.tsx` and update `web-app/tests/TodoListPage.test.tsx` for
   paginated `PaginatedTodos` fixtures: request uses paged `limit`/`offset`, bounded rows rendered,
   page number + total shown, Previous/Next enabled/disabled states, distinct loading/empty/error
   states, stale rows cleared on load error, and view/edit/delete actions present on displayed TODOs
   (assert against `[data-model.md](./data-model.md)` `Page.items`, `Page.total`, `Page.limit`,
   `Page.offset` semantics)
-- [ ] T008 [P] [US1] Add Playwright E2E tests in `web-app/e2e/todos-pagination.spec.ts` (runs in
+- [x] T008 [P] [US1] Add Playwright E2E tests in `web-app/e2e/todos-pagination.spec.ts` (runs in
   both mobile and desktop projects) seeding 25 TODOs: only first page shown newest-first, current
   page/total displayed, next/previous navigation shows the correct slices with no duplicates or
   omissions, boundaries disable controls, controls remain usable/accessible at mobile (390×844)
@@ -109,12 +109,12 @@ row actions work on any page, in both mobile and desktop Playwright projects.
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Create accessible pagination controls component in
+- [x] T009 [US1] Create accessible pagination controls component in
   `web-app/src/components/PaginationControls.tsx`: `<nav aria-label="Pagination">`, Previous/Next
   buttons disabled at boundaries, `Page X of Y` and total count in an `aria-live="polite"` region,
   mobile-first Tailwind styles with desktop (`lg:`) enhancements only, typed with pagination
   metadata per `[data-model.md](./data-model.md)` `Page.total`, `Page.limit`, `Page.offset`
-- [ ] T010 [US1] Update `web-app/src/pages/TodoListPage.tsx` to request one page via
+- [x] T010 [US1] Update `web-app/src/pages/TodoListPage.tsx` to request one page via
   `listTodos({ limit: PAGE_SIZE, offset })` using `web-app/src/lib/pagination.ts` and
   `web-app/src/state/listPageState.ts`, render `web-app/src/components/PaginationControls.tsx`,
   display current page and total TODOs, distinguish loading/empty/load-error states, clear stale
@@ -139,19 +139,19 @@ verify status, returned TODO slice, metadata, and contract schema conformance fo
 
 ### Tests for User Story 2 (write first, ensure they FAIL before implementation) ⚠️
 
-- [ ] T011 [P] [US2] Add API unit tests in `api/tests/unit/paginationValidation.test.ts` for omitted
+- [x] T011 [P] [US2] Add API unit tests in `api/tests/unit/paginationValidation.test.ts` for omitted
   defaults, custom valid values, `limit = 0`, `limit = 100` boundary, `limit > 100`, negative,
   fractional, non-numeric, empty, and repeated/array query values against validation rules in
   `[data-model.md](./data-model.md)` request parameters `limit` and `offset` and effective
   `Page.limit`, `Page.offset`
-- [ ] T012 [P] [US2] Add API integration tests in
+- [x] T012 [P] [US2] Add API integration tests in
   `api/tests/integration/todos-list-pagination.test.ts` against the test PostgreSQL database for
   default 10 newest-first, custom slice, maximum 100, invalid values returning `400` with no TODO
   data, out-of-range offset returning `200` empty `items` with accurate metadata, empty list total
   zero, paging through all pages yielding every TODO exactly once in newest-first order, and
   metadata accuracy when TODOs change between requests, per `[data-model.md](./data-model.md)`
   `Page.items`, `Page.total`, `Page.limit`, `Page.offset`, `Todo.id`, `Todo.createdAt`
-- [ ] T013 [P] [US2] Add API contract tests in
+- [x] T013 [P] [US2] Add API contract tests in
   `api/tests/contract/todos-list-pagination.test.ts` validating `200` list responses against
   `PaginatedTodos`/`PaginationMetadata` and `400` errors against `ErrorResponse` via Ajv against
   `contracts/openapi.yaml`, asserting the contract declares `limit` default `10`/max `100` and
@@ -161,13 +161,13 @@ verify status, returned TODO slice, metadata, and contract schema conformance fo
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Complete strict validation and error handling in
+- [x] T014 [US2] Complete strict validation and error handling in
   `api/src/lib/paginationValidation.ts` and `api/src/routes/todos.ts` so all invalid pagination
   inputs (above max, negative, non-integer, non-numeric, empty, repeated/array) return `400`
   `VALIDATION_ERROR` with `fieldErrors` and no TODO data, `limit = 0` is accepted, and out-of-range
   `offset` returns an empty `200` `items` array with accurate metadata per
   `[data-model.md](./data-model.md)` `Page.items`, `Page.total`, `Page.limit`, `Page.offset`
-- [ ] T015 [US2] Ensure `api/src/services/todoService.ts` `listTodos` returns page `items` and
+- [x] T015 [US2] Ensure `api/src/services/todoService.ts` `listTodos` returns page `items` and
   `total` from a consistent snapshot with deterministic newest-first ordering (`createdAt` desc,
   `id` desc tie-break) so all US2 integration and contract tests pass per
   `[data-model.md](./data-model.md)` `Todo.id`, `Todo.createdAt`, `Page.items`, `Page.total`,
@@ -192,7 +192,7 @@ both mobile and desktop Playwright projects.
 
 ### Tests for User Story 3 (write first, ensure they FAIL before implementation) ⚠️
 
-- [ ] T016 [P] [US3] Add web-app unit/component tests in `web-app/tests/pagination.test.ts` and
+- [x] T016 [P] [US3] Add web-app unit/component tests in `web-app/tests/pagination.test.ts` and
   `web-app/tests/TodoListPageConsistency.test.tsx` for `clampOffset` (stale offset beyond total,
   total zero, last page with a single item), returning from the delete page with a saved offset and
   clamping to the last non-empty page, deleting all TODOs showing the empty first page with disabled
@@ -200,7 +200,7 @@ both mobile and desktop Playwright projects.
   refetching when the current page no longer exists, and returning from edit/view with a valid page
   per `[data-model.md](./data-model.md)` `Page.offset`, `Page.limit`, `Page.total`, `Page.items`
   and client page-state behavior
-- [ ] T017 [P] [US3] Add Playwright E2E tests in
+- [x] T017 [P] [US3] Add Playwright E2E tests in
   `web-app/e2e/todos-pagination-consistency.spec.ts` (mobile and desktop projects) for: deleting
   the only TODO on the last page lands on the previous non-empty page; deleting the only TODO in the
   list shows empty first page with zero total and disabled controls; adding a TODO while on a later
@@ -210,14 +210,14 @@ both mobile and desktop Playwright projects.
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] Implement stale-page clamping and recovery in
+- [x] T018 [US3] Implement stale-page clamping and recovery in
   `web-app/src/pages/TodoListPage.tsx` using `clampOffset` from
   `web-app/src/lib/pagination.ts` and the remembered offset in
   `web-app/src/state/listPageState.ts`: when a response reports `offset >= total` with `total > 0`,
   store/refetch the clamped last non-empty page; when `total === 0`, reset offset to `0` and show
   the empty first page; preserve the list offset across SPA navigation to delete/edit/view pages,
   per `[data-model.md](./data-model.md)` `Page.offset`, `Page.limit`, `Page.total`, `Page.items`
-- [ ] T019 [US3] Reset the list offset to `0` after a successful add in
+- [x] T019 [US3] Reset the list offset to `0` after a successful add in
   `web-app/src/pages/TodoListPage.tsx` (newest TODO visible on first page, total +1) and ensure
   returning from `web-app/src/pages/TodoDeletePage.tsx` after confirming a delete restores the saved
   list offset so the list clamps to the previous non-empty page (or empty first page when none
@@ -231,16 +231,16 @@ both mobile and desktop Playwright projects.
 
 **Purpose**: Cross-cutting consistency, accessibility, and full validation
 
-- [ ] T020 [P] Audit and update existing specs/tests that assume an unbounded array or single page:
+- [x] T020 [P] Audit and update existing specs/tests that assume an unbounded array or single page:
   `web-app/e2e/todos-add-view.spec.ts`, `web-app/e2e/todos-edit.spec.ts`,
   `web-app/e2e/todos-delete.spec.ts`, and existing web-app/API tests, resetting list page state
   between tests and using `PaginatedTodos` fixtures so new TODOs appear on page 1 and row lookups
   remain reliable across multi-page data
-- [ ] T021 [P] Review and polish accessibility and mobile-first Tailwind styling in
+- [x] T021 [P] Review and polish accessibility and mobile-first Tailwind styling in
   `web-app/src/components/PaginationControls.tsx`, `web-app/src/pages/TodoListPage.tsx`, and
   `web-app/src/index.css`: accessible names, `aria-live` page/total status, keyboard focus states,
   disabled semantics, and usability only at mobile (390×844) and desktop (1440×900) viewports
-- [ ] T022 Run all validation scenarios from `specs/002-todo-list-pagination/quickstart.md` and all
+- [x] T022 Run all validation scenarios from `specs/002-todo-list-pagination/quickstart.md` and all
   root quality gates (`pnpm contract:lint`, `pnpm contract:types`, `pnpm lint`, `pnpm fmt:check`,
   `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`), fixing failures in the relevant workspace files
   until every gate passes

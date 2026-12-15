@@ -1,7 +1,13 @@
 import type { components } from '../generated/openapi';
 
 export type Todo = components['schemas']['Todo'];
+export type PaginatedTodos = components['schemas']['PaginatedTodos'];
 type ErrorResponse = components['schemas']['ErrorResponse'];
+
+export interface ListTodosParams {
+  limit?: number;
+  offset?: number;
+}
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -50,8 +56,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
-export function listTodos(): Promise<Todo[]> {
-  return request<Todo[]>('/todos');
+export function listTodos(params: ListTodosParams = {}): Promise<PaginatedTodos> {
+  const searchParams = new URLSearchParams();
+  if (params.limit !== undefined) {
+    searchParams.set('limit', String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    searchParams.set('offset', String(params.offset));
+  }
+  const query = searchParams.toString();
+  return request<PaginatedTodos>(query ? `/todos?${query}` : '/todos');
 }
 
 export function createTodo(description: string): Promise<Todo> {

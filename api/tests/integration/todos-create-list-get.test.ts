@@ -69,7 +69,11 @@ describe('TODO add and view flows', () => {
 
     const response = await request(app).get('/api/v1/todos');
     expect(response.status).toBe(200);
-    expect(response.body.map((todo: { id: string }) => todo.id)).toEqual([newer.id, older.id]);
+    expect(response.body).toMatchObject({ total: 2, limit: 10, offset: 0 });
+    expect(response.body.items.map((todo: { id: string }) => todo.id)).toEqual([
+      newer.id,
+      older.id,
+    ]);
   });
 
   it('persists created TODOs across separate app instances', async () => {

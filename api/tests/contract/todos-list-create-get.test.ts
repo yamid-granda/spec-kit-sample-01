@@ -2,7 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { createApp } from '../../src/app';
 import { ensureTestMigrations, prisma, resetTodos } from '../helpers/db';
-import { assertArrayOfSchema, assertMatchesSchema } from '../helpers/openapi';
+import { assertMatchesSchema } from '../helpers/openapi';
 
 const app = createApp();
 
@@ -40,8 +40,9 @@ describe('TODO list/create/get contract', () => {
     const response = await request(app).get('/api/v1/todos');
 
     expect(response.status).toBe(200);
-    assertArrayOfSchema('Todo', response.body);
-    expect(response.body).toHaveLength(1);
+    assertMatchesSchema('PaginatedTodos', response.body);
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body).toMatchObject({ total: 1, limit: 10, offset: 0 });
   });
 
   it('gets a TODO by id and returns NOT_FOUND for an unknown id', async () => {

@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import { ApiError } from '../lib/errors';
+import { parsePaginationQuery } from '../lib/paginationValidation';
 import { isUuid, parseTodoWriteInput } from '../lib/todoValidation';
 import { createTodo, deleteTodo, getTodo, listTodos, updateTodo } from '../services/todoService';
 
@@ -22,8 +23,17 @@ function readTodoId(req: Request): string {
   return todoId;
 }
 
-todosRouter.get('/', async (_req, res) => {
-  const todos = await listTodos();
+todosRouter.get('/', async (req, res) => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.success) {
+    throw new ApiError(
+      400,
+      'VALIDATION_ERROR',
+      'Invalid pagination parameters',
+      parsed.fieldErrors,
+    );
+  }
+  const todos = await listTodos(parsed.data);
   res.status(200).json(todos);
 });
 

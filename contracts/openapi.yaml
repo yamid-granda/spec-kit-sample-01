@@ -1,11 +1,13 @@
 openapi: 3.2.1
 info:
   title: TODO List API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     HTTP API for the single-list TODO application. Every TODO exposes exactly three
     user-facing data attributes: description text, creation date, and updated date.
     The UUID `id` is an internal resource identifier used to address TODOs.
+    Collection responses use the standard offset pagination convention (`limit`/`offset`
+    query parameters and an `items`/`total`/`limit`/`offset` envelope).
   license:
     name: MIT
     identifier: MIT
@@ -22,17 +24,25 @@ paths:
       operationId: listTodos
       tags:
         - Todos
-      summary: List all TODOs
-      description: Returns all persisted TODOs ordered newest-created first.
+      summary: List TODOs (paginated)
+      description: |
+        Returns a bounded page of persisted TODOs ordered newest-created first
+        (`createdAt` descending, tie-broken by `id` descending). `limit` defaults to 10
+        and must not exceed 100; `offset` defaults to 0. An `offset` at or beyond the
+        total returns an empty `items` array with accurate metadata, never an error.
+        Invalid `limit`/`offset` values return `400 VALIDATION_ERROR` with no TODO data.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
       responses:
         '200':
-          description: TODOs ordered newest-created first
+          description: Page of TODOs ordered newest-created first with pagination metadata
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Todo'
+                $ref: '#/components/schemas/PaginatedTodos'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
@@ -121,6 +131,30 @@ paths:
           $ref: '#/components/responses/InternalError'
 components:
   parameters:
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: |
+        Maximum number of TODOs to return (page size). Non-negative integer; default 10;
+        maximum 100. Values above 100 or invalid values are rejected with 400.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 100
+        default: 10
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: |
+        Number of TODOs to skip from the start of the newest-first order (starting
+        position). Non-negative integer; default 0. Values at or beyond the total
+        return an empty items array with accurate metadata.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
     TodoId:
       name: todoId
       in: path
@@ -175,6 +209,41 @@ components:
           type: string
           format: date-time
           description: UTC ISO-8601 timestamp of creation or last successful update
+    PaginationMetadata:
+      type: object
+      description: Reusable offset-pagination metadata shared by all list endpoints.
+      required:
+        - total
+        - limit
+        - offset
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          description: Total number of matching TODOs across all pages
+        limit:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Effective page size applied to the response
+        offset:
+          type: integer
+          minimum: 0
+          description: Effective starting position applied to the response
+    PaginatedTodos:
+      description: Bounded page of TODOs plus pagination metadata
+      allOf:
+        - $ref: '#/components/schemas/PaginationMetadata'
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              maxItems: 100
+              description: TODOs in this page, ordered newest-created first
+              items:
+                $ref: '#/components/schemas/Todo'
     TodoCreateRequest:
       type: object
       additionalProperties: false
