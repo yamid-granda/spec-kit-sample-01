@@ -60,6 +60,7 @@ test.describe('TODO list pagination browsing', () => {
       expect(firstPage.total).toBeGreaterThanOrEqual(25);
 
       await page.goto('/');
+      await expect(page).toHaveURL('/?limit=10&offset=0');
 
       const listRows = page.locator('[data-testid^="todo-list-row-"]');
       await expect(listRows).toHaveCount(firstPage.items.length);
@@ -85,6 +86,7 @@ test.describe('TODO list pagination browsing', () => {
 
       const pageChangeStartedAt = Date.now();
       await page.getByTestId('pagination-next').click();
+      await expect(page).toHaveURL('/?limit=10&offset=10');
 
       const secondPage = await fetchPage(page, 10);
       await expect(page.getByTestId('todo-list-page-status')).toHaveText(`Page 2 of ${totalPages}`);
@@ -100,6 +102,7 @@ test.describe('TODO list pagination browsing', () => {
 
       await page.getByTestId('pagination-previous').click();
 
+      await expect(page).toHaveURL('/?limit=10&offset=0');
       await expect(page.getByTestId('todo-list-page-status')).toHaveText(`Page 1 of ${totalPages}`);
       await expect(listRows).toHaveCount(firstPage.items.length);
       await expect(page.getByTestId('pagination-previous')).toBeDisabled();
@@ -109,6 +112,7 @@ test.describe('TODO list pagination browsing', () => {
       while (currentPageNumber < totalPages) {
         await page.getByTestId('pagination-next').click();
         currentPageNumber += 1;
+        await expect(page).toHaveURL(`/?limit=10&offset=${(currentPageNumber - 1) * 10}`);
         await expect(page.getByTestId('todo-list-page-status')).toHaveText(
           `Page ${currentPageNumber} of ${totalPages}`,
         );
@@ -145,6 +149,7 @@ test.describe('TODO list pagination browsing', () => {
 
     try {
       await page.goto('/');
+      await expect(page).toHaveURL('/?limit=10&offset=0');
 
       await expect(page.getByTestId('todo-list-error')).toHaveText('Storage unavailable');
       await expect(page.getByTestId('todo-list-empty')).toHaveCount(0);
@@ -168,6 +173,7 @@ test.describe('TODO list pagination browsing', () => {
     page,
   }) => {
     await page.goto('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     const before = await fetchPage(page, 0);
 
     if (before.total === 0) {

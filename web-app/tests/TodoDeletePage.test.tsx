@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TodoDeletePage } from '../src/pages/TodoDeletePage';
 
@@ -17,15 +17,29 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function renderDelete() {
+function ListPage() {
+  const location = useLocation();
+  return (
+    <>
+      <div>List page</div>
+      <div data-testid="list-location">{`${location.pathname}${location.search}`}</div>
+    </>
+  );
+}
+
+function renderDelete(initialEntry = `/todos/${todo.id}/delete`) {
   return render(
-    <MemoryRouter initialEntries={[`/todos/${todo.id}/delete`]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/" element={<div>List page</div>} />
+        <Route path="/" element={<ListPage />} />
         <Route path="/todos/:id/delete" element={<TodoDeletePage />} />
       </Routes>
     </MemoryRouter>,
   );
+}
+
+function listLocation(): string {
+  return screen.getByTestId('list-location').textContent ?? '';
 }
 
 afterEach(() => {
@@ -64,6 +78,34 @@ describe('TodoDeletePage', () => {
 
     expect(await screen.findByText('List page')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the list query string on delete, cancel, and back navigation', async () => {
+    const search = '?limit=25&offset=50&foo=bar';
+    const fetchCancel = vi.fn().mockResolvedValueOnce(jsonResponse(todo));
+    vi.stubGlobal('fetch', fetchCancel);
+    const { unmount } = renderDelete(`/todos/${todo.id}/delete${search}`);
+
+    await screen.findByText('Buy milk');
+    expect(screen.getByRole('link', { name: /back to todo list/i }).getAttribute('href')).toBe(
+      `/${search}`,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(await screen.findByText('List page')).toBeTruthy();
+    expect(listLocation()).toBe(`/${search}`);
+    unmount();
+
+    const fetchDelete = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(todo))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchDelete);
+    renderDelete(`/todos/${todo.id}/delete${search}`);
+
+    await screen.findByText('Buy milk');
+    fireEvent.click(screen.getByRole('button', { name: /delete todo/i }));
+    expect(await screen.findByText('List page')).toBeTruthy();
+    expect(listLocation()).toBe(`/${search}`);
   });
 
   it('shows a clear error when loading or deleting fails due to storage unavailability', async () => {

@@ -55,19 +55,25 @@ desktop viewports. Node.js Express API unchanged.
 **Project Type**: Monorepo web application with exactly two workspaces: `api` (Express API) and
 `web-app` (React SPA).
 
-**Performance Goals**: Previous/next page changes and URL-driven loads complete within 2 seconds end
-to end (spec SC-003 / existing SC-006); URL normalization and serialization are synchronous pure
-operations; no additional network requests compared with the current single list request per page
-change (at most one clamp refetch when an out-of-range URL offset is requested).
+**Performance Goals**: Previous/next page changes complete within 2 seconds end to end (spec SC-003;
+inherits the existing 2-second target from `specs/002-todo-list-pagination/spec.md` SC-006); URL
+normalization and serialization are synchronous pure operations; direct URL loads and page changes
+use at most one list request, plus at most one clamp refetch when an out-of-range URL offset is
+requested.
 
 **Constraints**: URL parameter names MUST be exactly `limit` and `offset` matching the canonical
-OpenAPI contract; `limit` default 10, maximum 100, `offset` default 0; both non-negative integers,
-with repeated/empty/non-integer/negative values treated as invalid and normalized to defaults;
-`limit=0` remains a valid contract value; out-of-range offsets clamp to the last valid non-empty
-page (or 0 when empty) and the URL updates to the effective configuration; invalid URL correction
-uses history replace so it does not add navigation entries; prev/next navigation pushes history
-entries; unrelated query parameters are ignored for pagination and preserved when pagination values
-are updated; API contract and backend behavior remain unchanged.
+OpenAPI contract; `limit` default 10, maximum 100, `offset` default 0; both non-negative integers.
+Invalid field values (negative, non-integer, empty, repeated, unsafe integer, or `limit` above 100)
+normalize per field to that field's contract default while preserving a valid value for the other
+field. `limit=0` remains a valid contract value and normalizes the effective offset to 0
+(`limit=0&offset=0`) with previous/next navigation disabled. Out-of-range offsets (`offset >= total`)
+clamp to the last valid non-empty page (or 0 when empty) and the URL updates to the effective
+configuration. URL correction uses canonical base-10 decimal values with leading zeros removed and
+emits exactly one `limit` and one `offset` (both present even at defaults), preserving unrelated
+query parameters first followed by `limit` then `offset`. Invalid URL correction uses history replace
+so it does not add navigation entries; prev/next navigation pushes history entries; unrelated query
+parameters are ignored for pagination and preserved when pagination values are updated; API contract
+and backend behavior remain unchanged.
 
 **Scale/Scope**: Single shared TODO list; one SPA page (`/`), a small URL-parameter helper module,
 row-action links/return navigation in the list/view/edit/delete pages, and updated unit/component/
@@ -136,8 +142,8 @@ api/
 │   ├── schema.prisma                    # Unchanged
 │   └── migrations/                      # No new migrations
 ├── src/                                 # Unchanged Express routes/services/validation
-└── tests/                               # Existing pagination tests unchanged (plus optional
-                                         # contract-alignment assertion if placed in api tests)
+└── tests/                               # Existing pagination tests unchanged; API untouched
+                                         # (URL contract-alignment test lives in web-app/tests)
 
 web-app/
 ├── src/
@@ -211,9 +217,9 @@ No `NEEDS CLARIFICATION` items remain.
 
 Design artifacts:
 
-- [data-model.md](./data-model.md): URL-derived `PaginationConfig`, canonical `ShareableListUrl`,
-  validation/normalization rules, and page-state transitions including `limit=0`, out-of-range
-  clamping, add reset, and row-action return.
+- [data-model.md](./data-model.md): URL-derived `Pagination Configuration` and canonical
+  `Shareable List URL` entities, validation/normalization rules, and page-state transitions
+  including `limit=0`, out-of-range clamping, add reset, and row-action return.
 - [contracts/url-query-contract.md](./contracts/url-query-contract.md): the user-visible URL query
   contract for the TODO list page, explicitly bound to the canonical OpenAPI `Limit`/`Offset`
   parameters; documents canonical URL form, invalid-value normalization, history behavior, unrelated

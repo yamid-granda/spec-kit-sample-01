@@ -107,15 +107,14 @@ consistent with the existing pagination consistency behavior.
   position (0) are applied and reflected in the URL.
 - The URL contains a page size of 100 (the contract maximum): the list applies it and requests at
   most 100 TODOs.
-- The URL contains a page size above 100, a negative number, a non-integer value, an empty value,
-  or a repeated value: the invalid value is replaced by the contract default and the URL is
-  corrected to the effective configuration without failing the page load. A page size of 0 is
-  valid under the contract and displays an empty page with accurate metadata as noted in
-  Assumptions.
-- The URL contains a negative, non-integer, empty, or repeated starting position: the starting
-  position is replaced by 0 and the URL is corrected to the effective configuration.
-- The URL contains a starting position at or beyond the total number of TODOs: the list displays a
-  valid page per existing pagination behavior and the URL reflects the effective starting position.
+- The URL contains invalid `limit` or `offset` values (negative, non-integer, empty, repeated,
+  unsafe integer, or `limit` above 100): values are normalized per FR-010 (invalid fields fall back
+  to their contract defaults; valid fields are kept) without failing the page load. A page size of 0
+  is valid under the contract and displays an empty page with accurate metadata and disabled
+  navigation as noted in Assumptions.
+- The URL contains a starting position at or beyond the total number of TODOs: the list displays the
+  last valid non-empty page per FR-011 (or the empty first page when no TODOs exist) and the URL
+  reflects the effective starting position.
 - The list is empty: the URL still reflects the effective pagination configuration and an empty
   list is shown.
 - Browser reload or opening a copied URL in a new tab or session restores the configuration without
@@ -144,8 +143,11 @@ consistent with the existing pagination consistency behavior.
   previous session or navigation.
 - **FR-005**: The browser URL MUST reflect the effective pagination configuration applied to the
   displayed list, including when the user opens a URL without pagination parameters or with values
-  that are invalid or out of range. The URL MUST be corrected to show the effective `limit` and
-  `offset` values.
+  that are invalid or out of range. Invalid values are normalized per FR-010 and out-of-range
+  offsets are clamped per FR-011; the URL MUST be corrected to show the effective `limit` and
+  `offset` values. The canonical URL MUST contain exactly one `limit` and one `offset` in canonical
+  base-10 decimal form (leading zeros removed), both parameters present even when equal to defaults,
+  with unrelated query parameters preserved in order first and followed by `limit` then `offset`.
 - **FR-006**: Every pagination change caused by the previous and next controls MUST update the
   browser URL to the new `limit` and `offset` values and display the corresponding page of TODOs.
   The configured page size MUST be retained when changing pages.
@@ -157,13 +159,16 @@ consistent with the existing pagination consistency behavior.
 - **FR-009**: The list MUST load TODO data using the `limit` and `offset` values from the URL and
   MUST honor a valid non-default `limit` from the URL rather than always requesting the default page
   size.
-- **FR-010**: Invalid `limit` or `offset` URL values, including negative, non-integer, empty,
-  repeated, or out-of-range values, MUST be normalized deterministically to the contract default or
-  to a valid effective value per existing pagination consistency rules, MUST NOT prevent the list
-  from loading, and MUST be reflected in the corrected URL.
+- **FR-010**: Invalid `limit` or `offset` URL values (negative, non-integer, empty, repeated, unsafe
+  integer, or `limit` above 100) MUST be normalized deterministically to that field's contract default
+  (`limit=10`, `offset=0`), MUST NOT prevent the list from loading, and MUST be reflected in the
+  corrected URL. Parsing is per field: an invalid value for one parameter MUST NOT discard a valid
+  value for the other. Out-of-range offsets are handled per FR-011.
 - **FR-011**: When the requested `offset` is at or beyond the total number of TODOs, the list MUST
   show the last valid page (or the empty first page when no TODOs exist) and update the URL to the
-  effective `offset`, preserving the existing out-of-range behavior.
+  effective `offset`, preserving the existing out-of-range behavior. When `limit=0`, the effective
+  `offset` MUST be `0`, the URL MUST be corrected to `limit=0&offset=0`, and previous/next navigation
+  MUST be disabled because no paging is possible.
 - **FR-012**: Pagination controls, page information, and the total count MUST reflect the
   configuration from the URL, including when the page size is non-default.
 - **FR-013**: Adding a TODO MUST continue to place the user on the first page (starting position 0)
@@ -172,7 +177,8 @@ consistent with the existing pagination consistency behavior.
   page MUST preserve the pagination configuration (subject to existing clamping rules when the list
   changes), and the URL MUST continue to reflect the effective configuration.
 - **FR-015**: Unrelated query parameters in the TODO list URL MUST NOT be interpreted as pagination
-  settings or change pagination behavior.
+  settings or change pagination behavior, and MUST be preserved when the list URL's pagination
+  parameters are normalized or updated.
 - **FR-016**: Existing list behaviors—newest-first ordering, empty state, loading state, storage
   error handling, retry, and per-row view/edit/delete actions—MUST remain intact when pagination is
   driven by the URL.
@@ -200,7 +206,7 @@ consistent with the existing pagination consistency behavior.
   display the same pagination configuration and TODO slice for unchanged data.
 - **SC-003**: 100% of previous/next navigation actions update the URL to the effective `limit` and
   `offset` within the same page update, with no navigation to a page whose URL disagrees with the
-  displayed TODOs.
+  displayed TODOs, and each page change completes within 2 seconds end to end.
 - **SC-004**: 100% of browser back and forward actions restore the URL and displayed page to the
   matching history entry.
 - **SC-005**: 100% of tested invalid or out-of-range URL pagination values result in a successful
@@ -225,16 +231,18 @@ consistent with the existing pagination consistency behavior.
 - Valid URL pagination values follow the API contract: `limit` is a non-negative integer with
   default 10 and maximum 100; `offset` is a non-negative integer with default 0. The existing
   contract does not declare a minimum greater than 0 for `limit`; a value of 0 is treated as a valid
-  contract value and the list displays an empty page with accurate metadata, while previous/next
-  navigation continues to use a usable page step per existing behavior.
-- Invalid or out-of-range URL values are normalized rather than shown as an error page, because the
-  list URL is a shareable navigation surface and the goal is a reliable page view; normalization
-  produces a canonical URL for the effective configuration.
+  contract value and the list displays an empty page with accurate metadata, normalizes the effective
+  offset to 0 (`limit=0&offset=0`), and disables previous/next navigation because no paging is
+  possible.
+- Invalid URL pagination values are normalized to their field contract defaults rather than shown as
+  an error page, and out-of-range offsets clamp to the last valid page per existing pagination
+  consistency rules; normalization produces a canonical URL for the effective configuration.
 - Pagination changes made through list navigation create browser history entries so back and
   forward navigation can restore prior pages; correcting a malformed URL to its effective canonical
   values does not add an extra history entry.
-- Unrelated query parameters are out of scope for pagination behavior and may remain untouched or be
-  ignored; only `limit` and `offset` govern pagination.
+- Unrelated query parameters are out of scope for pagination behavior; only `limit` and `offset`
+  govern pagination, and all unrelated query parameters are preserved when pagination parameters
+  are normalized or updated.
 - The page size remains controlled through URL configuration and the existing pagination controls;
   this feature does not require adding a new page-size selector widget beyond reflecting and
   honoring the configured `limit` in the URL.

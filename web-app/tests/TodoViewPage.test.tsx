@@ -17,9 +17,9 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function renderView() {
+function renderView(initialEntry = `/todos/${todo.id}`) {
   return render(
-    <MemoryRouter initialEntries={[`/todos/${todo.id}`]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/todos/:id" element={<TodoViewPage />} />
       </Routes>
@@ -43,6 +43,16 @@ describe('TodoViewPage', () => {
     const back = screen.getByRole('link', { name: /back to todo list/i });
     expect(back.getAttribute('href')).toBe('/');
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('preserves the list query string on the back link', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(todo)));
+
+    renderView(`/todos/${todo.id}?limit=25&offset=50&foo=bar`);
+
+    expect(await screen.findByText('Buy milk')).toBeTruthy();
+    const back = screen.getByRole('link', { name: /back to todo list/i });
+    expect(back.getAttribute('href')).toBe('/?limit=25&offset=50&foo=bar');
   });
 
   it('shows a clear error instead of stale data when storage is unavailable', async () => {

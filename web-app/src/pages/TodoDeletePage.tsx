@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiRequestError, deleteTodo, getTodo, type Todo } from '../api/todos';
 import { formatDate } from '../lib/format';
+import { listPathWithSearch } from '../lib/listUrlParams';
 import { NotFoundPage } from './NotFoundPage';
 
 export function TodoDeletePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const listPath = listPathWithSearch(location.search);
   const [todo, setTodo] = useState<Todo | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -62,7 +65,7 @@ export function TodoDeletePage() {
     setActionError(null);
     try {
       await deleteTodo(id);
-      navigate('/');
+      navigate(listPath);
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 404) {
         setNotFound(true);
@@ -78,7 +81,7 @@ export function TodoDeletePage() {
     return <p className="text-sm text-slate-600">Loading TODO...</p>;
   }
   if (notFound) {
-    return <NotFoundPage message="TODO not found" />;
+    return <NotFoundPage message="TODO not found" backPath={listPath} />;
   }
   if (loadError) {
     return (
@@ -136,13 +139,13 @@ export function TodoDeletePage() {
         </button>
         <button
           type="button"
-          onClick={() => navigate('/')}
+          onClick={() => navigate(listPath)}
           className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancel
         </button>
       </div>
-      <Link to="/" className="inline-block text-sm font-medium text-slate-700 underline">
+      <Link to={listPath} className="inline-block text-sm font-medium text-slate-700 underline">
         Back to TODO list
       </Link>
     </section>

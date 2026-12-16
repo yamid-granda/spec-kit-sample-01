@@ -35,8 +35,8 @@ The pair of values governing which slice of the TODO collection the list page di
 
 ### Parameter parsing rules
 
-| URL input (examples) | Parsed `limit` | Parsed `offset` | Canonical URL params |
-|----------------------|----------------|-----------------|----------------------|
+| URL input (examples) | Parsed `limit` | Parsed `offset` | Canonical URL params (pre-fetch) |
+|----------------------|----------------|-----------------|----------------------------------|
 | `/?` (no params) | `10` | `0` | `?limit=10&offset=0` |
 | `/?limit=25&offset=50` | `25` | `50` | `?limit=25&offset=50` |
 | `/?limit=100&offset=0` | `100` | `0` | `?limit=100&offset=0` |
@@ -52,7 +52,9 @@ The pair of values governing which slice of the TODO collection the list page di
 
 Parsing is per-field: an invalid `limit` does not invalidate a valid `offset` (and vice versa).
 Unrelated query parameters are never interpreted as pagination settings and are preserved when the
-list URL is updated.
+list URL is updated. The canonical URL column shows pre-fetch normalization; an out-of-range parsed
+`offset` may be clamped again to the effective last valid page after the list response is known (see
+Lifecycle / state transitions).
 
 ## Entity: Shareable List URL (browser-visible interface, not persisted)
 

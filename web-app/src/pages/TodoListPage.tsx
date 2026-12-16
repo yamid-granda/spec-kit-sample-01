@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiRequestError, createTodo, listTodos, type Todo } from '../api/todos';
 import { PaginationControls } from '../components/PaginationControls';
 import { formatDate } from '../lib/format';
-import { clampOffset, PAGE_SIZE } from '../lib/pagination';
-import { getListOffset, resetListOffset, setListOffset } from '../state/listPageState';
+import {
+  canonicalListSearch,
+  isCanonicalListSearch,
+  parseListPagination,
+} from '../lib/listUrlParams';
+import { clampOffset } from '../lib/pagination';
 
 interface PageInfo {
   total: number;
@@ -13,54 +17,83 @@ interface PageInfo {
 }
 
 export function TodoListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const searchKey = searchParams.toString();
+  const parsedConfig = parseListPagination(searchParams);
+
   const [todos, setTodos] = useState<Todo[]>([]);
   const [pageInfo, setPageInfo] = useState<PageInfo>({
     total: 0,
-    limit: PAGE_SIZE,
-    offset: 0,
+    limit: parsedConfig.limit,
+    offset: parsedConfig.offset,
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  const loadPage = useCallback(async (requestedOffset: number) => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      let offsetToLoad = requestedOffset;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const page = await listTodos({ limit: PAGE_SIZE, offset: offsetToLoad });
-        if (page.total === 0) {
-          setTodos([]);
-          setPageInfo({ total: 0, limit: page.limit, offset: 0 });
-          resetListOffset();
-          return;
-        }
-        if (page.offset >= page.total) {
-          offsetToLoad = clampOffset(page.offset, page.limit, page.total);
-          setListOffset(offsetToLoad);
-          continue;
-        }
-        setTodos(page.items);
-        setPageInfo({ total: page.total, limit: page.limit, offset: page.offset });
-        setListOffset(page.offset);
-        return;
-      }
-      setTodos([]);
-      setLoadError('Failed to load TODOs');
-    } catch (error) {
-      setTodos([]);
-      setLoadError(error instanceof Error ? error.message : 'Failed to load TODOs');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
-    void loadPage(getListOffset());
-  }, [loadPage]);
+    const currentParams = new URLSearchParams(searchKey);
+    const config = parseListPagination(currentParams);
+    const canonical = canonicalListSearch(currentParams, config);
+
+    if (!isCanonicalListSearch(currentParams, config)) {
+      setSearchParams(canonical, { replace: true });
+      return;
+    }
+
+    let cancelled = false;
+    let redirecting = false;
+    setLoading(true);
+    setLoadError(null);
+
+    async function loadPage() {
+      try {
+        const page = await listTodos({ limit: config.limit, offset: config.offset });
+        if (cancelled) {
+          return;
+        }
+
+        let effectiveOffset = page.offset;
+        if (page.total === 0 || config.limit <= 0 || page.limit <= 0) {
+          effectiveOffset = 0;
+        } else if (config.offset >= page.total) {
+          effectiveOffset = clampOffset(config.offset, config.limit, page.total);
+        }
+
+        if (effectiveOffset !== config.offset) {
+          redirecting = true;
+          setSearchParams(
+            canonicalListSearch(currentParams, { limit: config.limit, offset: effectiveOffset }),
+            { replace: true },
+          );
+          return;
+        }
+
+        setTodos(page.items);
+        setPageInfo({ total: page.total, limit: page.limit, offset: effectiveOffset });
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setTodos([]);
+        setLoadError(error instanceof Error ? error.message : 'Failed to load TODOs');
+      } finally {
+        if (!cancelled && !redirecting) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadPage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchKey, reloadToken, setSearchParams]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,8 +108,13 @@ export function TodoListPage() {
     try {
       await createTodo(trimmed);
       setDescription('');
-      resetListOffset();
-      await loadPage(0);
+      const currentParams = new URLSearchParams(searchKey);
+      const config = parseListPagination(currentParams);
+      const nextSearch = canonicalListSearch(currentParams, { limit: config.limit, offset: 0 });
+      setSearchParams(nextSearch, { replace: true });
+      if (nextSearch.toString() === searchKey) {
+        setReloadToken((value) => value + 1);
+      }
     } catch (error) {
       if (error instanceof ApiRequestError && error.fieldErrors?.description) {
         setFormError(error.fieldErrors.description);
@@ -88,18 +126,28 @@ export function TodoListPage() {
     }
   }
 
+  function navigateToOffset(nextOffset: number) {
+    const currentParams = new URLSearchParams(searchKey);
+    const config = parseListPagination(currentParams);
+    setSearchParams(
+      canonicalListSearch(currentParams, { limit: config.limit, offset: nextOffset }),
+      { replace: false },
+    );
+  }
+
   function handlePrevious() {
-    const step = pageInfo.limit > 0 ? pageInfo.limit : PAGE_SIZE;
-    void loadPage(Math.max(0, pageInfo.offset - step));
+    const config = parseListPagination(searchKey);
+    navigateToOffset(Math.max(0, config.offset - config.limit));
   }
 
   function handleNext() {
-    const step = pageInfo.limit > 0 ? pageInfo.limit : PAGE_SIZE;
-    void loadPage(pageInfo.offset + step);
+    const config = parseListPagination(searchKey);
+    navigateToOffset(config.offset + config.limit);
   }
 
   const showList = !loading && !loadError;
   const isEmpty = showList && pageInfo.total === 0;
+  const listSearch = location.search;
 
   return (
     <section className="space-y-6">
@@ -157,7 +205,7 @@ export function TodoListPage() {
           <button
             type="button"
             data-testid="todo-list-retry"
-            onClick={() => void loadPage(getListOffset())}
+            onClick={() => setReloadToken((value) => value + 1)}
             className="min-h-10 self-start rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 lg:self-auto"
           >
             Retry
@@ -209,21 +257,21 @@ export function TodoListPage() {
                   <td className="px-3 py-2">
                     <div className="flex flex-col gap-1 text-xs font-medium lg:flex-row lg:gap-3">
                       <Link
-                        to={`/todos/${todo.id}`}
+                        to={`/todos/${todo.id}${listSearch}`}
                         aria-label={`View ${todo.description}`}
                         className="text-slate-700 underline hover:text-slate-900"
                       >
                         View
                       </Link>
                       <Link
-                        to={`/todos/${todo.id}/edit`}
+                        to={`/todos/${todo.id}/edit${listSearch}`}
                         aria-label={`Edit ${todo.description}`}
                         className="text-slate-700 underline hover:text-slate-900"
                       >
                         Edit
                       </Link>
                       <Link
-                        to={`/todos/${todo.id}/delete`}
+                        to={`/todos/${todo.id}/delete${listSearch}`}
                         aria-label={`Delete ${todo.description}`}
                         className="text-red-700 underline hover:text-red-900"
                       >

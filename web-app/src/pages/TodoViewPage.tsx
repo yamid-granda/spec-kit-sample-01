@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { ApiRequestError, getTodo, type Todo } from '../api/todos';
 import { formatDate } from '../lib/format';
+import { listPathWithSearch } from '../lib/listUrlParams';
 import { NotFoundPage } from './NotFoundPage';
 
 export function TodoViewPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const listPath = listPathWithSearch(location.search);
   const [todo, setTodo] = useState<Todo | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -53,7 +56,7 @@ export function TodoViewPage() {
     return <p className="text-sm text-slate-600">Loading TODO...</p>;
   }
   if (notFound) {
-    return <NotFoundPage message="TODO not found" />;
+    return <NotFoundPage message="TODO not found" backPath={listPath} />;
   }
   if (error) {
     return (
@@ -93,7 +96,7 @@ export function TodoViewPage() {
         </div>
       </dl>
       <Link
-        to="/"
+        to={listPath}
         className="inline-flex rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
       >
         Back to TODO list

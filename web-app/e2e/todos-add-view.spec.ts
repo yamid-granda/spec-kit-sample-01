@@ -28,7 +28,7 @@ test.describe('TODO add and view flows', () => {
     });
 
     await actions.getByRole('link', { name: /^view/i }).click();
-    await expect(page).toHaveURL(/\/todos\/[0-9a-f-]+$/);
+    await expect(page).toHaveURL(/\/todos\/[0-9a-f-]+\?limit=10&offset=0$/);
     await expect(page.getByRole('heading', { name: 'TODO details' })).toBeVisible();
     await expect(page.getByText(description)).toBeVisible();
     await expect(page.getByText('Created')).toBeVisible();
@@ -40,7 +40,7 @@ test.describe('TODO add and view flows', () => {
     expect(marker).toBe('alive');
 
     await page.getByRole('link', { name: 'Back to TODO list' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.locator('tbody tr', { hasText: description })).toBeVisible();
   });
 

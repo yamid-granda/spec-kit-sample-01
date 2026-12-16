@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TodoEditPage } from '../src/pages/TodoEditPage';
 
@@ -17,15 +17,29 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function renderEdit() {
+function ListPage() {
+  const location = useLocation();
+  return (
+    <>
+      <div>List page</div>
+      <div data-testid="list-location">{`${location.pathname}${location.search}`}</div>
+    </>
+  );
+}
+
+function renderEdit(initialEntry = `/todos/${todo.id}/edit`) {
   return render(
-    <MemoryRouter initialEntries={[`/todos/${todo.id}/edit`]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
-        <Route path="/" element={<div>List page</div>} />
+        <Route path="/" element={<ListPage />} />
         <Route path="/todos/:id/edit" element={<TodoEditPage />} />
       </Routes>
     </MemoryRouter>,
   );
+}
+
+function listLocation(): string {
+  return screen.getByTestId('list-location').textContent ?? '';
 }
 
 afterEach(() => {
@@ -71,6 +85,35 @@ describe('TodoEditPage', () => {
 
     expect(await screen.findByText('List page')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the list query string on save, cancel, and back navigation', async () => {
+    const search = '?limit=25&offset=50&foo=bar';
+    const fetchCancel = vi.fn().mockResolvedValueOnce(jsonResponse(todo));
+    vi.stubGlobal('fetch', fetchCancel);
+    const { unmount } = renderEdit(`/todos/${todo.id}/edit${search}`);
+
+    await screen.findByLabelText(/description/i);
+    expect(screen.getByRole('link', { name: /back to todo list/i }).getAttribute('href')).toBe(
+      `/${search}`,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(await screen.findByText('List page')).toBeTruthy();
+    expect(listLocation()).toBe(`/${search}`);
+    unmount();
+
+    const fetchSave = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(todo))
+      .mockResolvedValueOnce(jsonResponse({ ...todo, description: 'Buy oat milk' }));
+    vi.stubGlobal('fetch', fetchSave);
+    renderEdit(`/todos/${todo.id}/edit${search}`);
+
+    const input = (await screen.findByLabelText(/description/i)) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Buy oat milk' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    expect(await screen.findByText('List page')).toBeTruthy();
+    expect(listLocation()).toBe(`/${search}`);
   });
 
   it('shows validation feedback for empty descriptions and does not patch', async () => {

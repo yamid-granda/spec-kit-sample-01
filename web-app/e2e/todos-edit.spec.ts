@@ -22,7 +22,7 @@ test.describe('TODO edit flow', () => {
     await page.goto('/');
     const row = page.locator('tbody tr', { hasText: original });
     await row.getByRole('link', { name: /^edit/i }).click();
-    await expect(page).toHaveURL(new RegExp(`/todos/${created.id}/edit$`));
+    await expect(page).toHaveURL(new RegExp(`/todos/${created.id}/edit\\?limit=10&offset=0$`));
 
     const input = page.getByLabel('Description');
     await expect(input).toHaveValue(original);
@@ -30,7 +30,7 @@ test.describe('TODO edit flow', () => {
     await input.fill(updated);
     await page.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.locator('tbody tr', { hasText: updated })).toBeVisible();
 
     const fetched = await page.request.get(`/api/v1/todos/${created.id}`);

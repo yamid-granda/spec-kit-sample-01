@@ -17,12 +17,12 @@ test.describe('TODO delete flow', () => {
     await page.goto('/');
     const row = page.locator('tbody tr', { hasText: description });
     await row.getByRole('link', { name: /^delete/i }).click();
-    await expect(page).toHaveURL(new RegExp(`/todos/${created.id}/delete$`));
+    await expect(page).toHaveURL(new RegExp(`/todos/${created.id}/delete\\?limit=10&offset=0$`));
     await expect(page.getByRole('heading', { name: 'Delete TODO' })).toBeVisible();
     await expect(page.getByText(description)).toBeVisible();
 
     await page.getByRole('button', { name: 'Delete TODO' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.locator('tbody tr', { hasText: description })).toHaveCount(0);
 
     await page.reload();

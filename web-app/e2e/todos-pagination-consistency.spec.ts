@@ -64,8 +64,10 @@ test.describe('TODO list pagination consistency', () => {
     const oldest = created[0];
 
     await page.goto('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 2');
     await page.getByTestId('pagination-next').click();
+    await expect(page).toHaveURL('/?limit=10&offset=10');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 2 of 2');
     await expect(page.getByTestId(`todo-list-row-${oldest.id}`)).toBeVisible();
 
@@ -73,10 +75,10 @@ test.describe('TODO list pagination consistency', () => {
       .getByTestId(`todo-list-row-${oldest.id}`)
       .getByRole('link', { name: /^delete/i })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/todos/${oldest.id}/delete$`));
+    await expect(page).toHaveURL(new RegExp(`/todos/${oldest.id}/delete\\?limit=10&offset=10$`));
     await page.getByRole('button', { name: 'Delete TODO' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 1');
     await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 10 TODOs');
     await expect(page.getByTestId(`todo-list-row-${oldest.id}`)).toHaveCount(0);
@@ -90,14 +92,16 @@ test.describe('TODO list pagination consistency', () => {
     const [onlyTodo] = await seedTodos(page, 1, 'Only item');
 
     await page.goto('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId(`todo-list-row-${onlyTodo.id}`)).toBeVisible();
     await page
       .getByTestId(`todo-list-row-${onlyTodo.id}`)
       .getByRole('link', { name: /^delete/i })
       .click();
+    await expect(page).toHaveURL(new RegExp(`/todos/${onlyTodo.id}/delete\\?limit=10&offset=0$`));
     await page.getByRole('button', { name: 'Delete TODO' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId('todo-list-empty')).toBeVisible();
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 1');
     await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 0 TODOs');
@@ -112,12 +116,14 @@ test.describe('TODO list pagination consistency', () => {
 
     await page.goto('/');
     await page.getByTestId('pagination-next').click();
+    await expect(page).toHaveURL('/?limit=10&offset=10');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 2 of 2');
 
     const newDescription = todoDescription('Newest added', 99);
     await page.getByLabel('New TODO').fill(newDescription);
     await page.getByRole('button', { name: 'Add TODO' }).click();
 
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 2');
     await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 12 TODOs');
     const firstRow = page.locator('[data-testid^="todo-list-row-"]').first();
@@ -133,15 +139,17 @@ test.describe('TODO list pagination consistency', () => {
 
     await page.goto('/');
     await page.getByTestId('pagination-next').click();
+    await expect(page).toHaveURL('/?limit=10&offset=10');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 2 of 2');
     const secondPageRow = page.locator('[data-testid^="todo-list-row-"]').first();
     await secondPageRow.getByRole('link', { name: /^view/i }).click();
+    await expect(page).toHaveURL(new RegExp(`/todos/${created[0].id}\\?limit=10&offset=10$`));
 
     const deleteResponse = await page.request.delete(`/api/v1/todos/${created[0].id}`);
     expect(deleteResponse.status()).toBe(204);
 
     await page.getByRole('link', { name: 'Back to TODO list' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=0');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 1 of 1');
     await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 10 TODOs');
     await expect(page.locator('[data-testid^="todo-list-row-"]')).toHaveCount(10);
@@ -156,16 +164,18 @@ test.describe('TODO list pagination consistency', () => {
 
     await page.goto('/');
     await page.getByTestId('pagination-next').click();
+    await expect(page).toHaveURL('/?limit=10&offset=10');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 2 of 2');
     const oldest = created[0];
     const row = page.getByTestId(`todo-list-row-${oldest.id}`);
     await row.getByRole('link', { name: /^edit/i }).click();
+    await expect(page).toHaveURL(new RegExp(`/todos/${oldest.id}/edit\\?limit=10&offset=10$`));
 
     const updatedDescription = todoDescription('Edited on page two', 0);
     await page.getByLabel('Description').fill(updatedDescription);
     await page.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/?limit=10&offset=10');
     await expect(page.getByTestId('todo-list-page-status')).toHaveText('Page 2 of 2');
     await expect(page.getByTestId('todo-list-total')).toHaveText('Total: 11 TODOs');
     await expect(page.getByTestId(`todo-list-row-${oldest.id}`)).toContainText(updatedDescription);
